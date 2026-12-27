@@ -3,7 +3,8 @@ import { newId } from './ids.js';
 /*
   Tribute lists from the books and films. Each line is one district:
   boys, then girls. A "-" is a tribute the story never names.
-  "Name:9" sets a training score. Everyone else gets 6.
+  "Name:9" is what that character usually scores in training. The score drawn
+  for each game lands within a point of it. Everyone else gets a random one.
 */
 const lists = {
   74: `Marvel:9 | Glimmer:9
@@ -78,7 +79,7 @@ function load(list) {
       for (const entry of group.split(',')) {
         const [name, score] = entry.trim().split(':');
         tributes.push({
-          id: newId(), teamId: team.id, photo: '', score: Number(score) || 6, pronoun: girls ? 'she' : 'he',
+          id: newId(), teamId: team.id, photo: '', score: null, skill: Number(score) || null, pronoun: girls ? 'she' : 'he',
           name: name === '-' ? `District ${i + 1} ${girls ? 'girl' : 'boy'}` : name,
         });
       }

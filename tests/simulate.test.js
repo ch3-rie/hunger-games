@@ -26,7 +26,7 @@ function check(game, result, wanted) {
     assert.equal(seen.length, new Set(seen).size, 'nobody appears twice in a round');
     assert.deepEqual(new Set(seen), alive, 'everyone alive appears exactly once');
     r.events.forEach((e) => {
-      assert.doesNotMatch(plainText(e.text, e.people), /[{}]|undefined/);
+      assert.doesNotMatch(plainText(e.text, e.people, e.refs), /[{}]|undefined/);
       e.out.forEach((id) => alive.delete(id));
     });
     assert.deepEqual(new Set(r.aliveIds), alive);
@@ -88,16 +88,83 @@ test('favorites win more often than underdogs', () => {
 });
 
 test('career events only use districts 1, 2 and 4', () => {
-  const careerTexts = new Map(BUILT_IN_EVENTS.filter((e) => e.careers).map((e) => [e.text, e.careers]));
+  const careers = new Map(BUILT_IN_EVENTS.map((e) => [e.text, e.tags.need.filter(([, x]) => x === 'career')]));
   let seen = 0;
   for (let s = 0; s < 80; s++) {
     const g = cast(24);
-    for (const r of simulate({ ...g, seed: s }).rounds) for (const e of r.events) for (const i of careerTexts.get(e.text) || []) {
+    for (const r of simulate({ ...g, seed: s }).rounds) for (const e of r.events) for (const [i] of careers.get(e.text) || []) {
       seen++;
       assert.ok(['t0', 't1', 't3'].includes(e.people[i].teamId));
     }
   }
   assert.ok(seen > 20);
+});
+
+// Replays each game from its text alone, without looking inside the engine.
+test('the story is consistent: nobody uses, treats or mourns what never happened', () => {
+  const byText = new Map(BUILT_IN_EVENTS.map((e) => [e.text, e]));
+  const counted = { weapon: 0, hurt: 0, lost: 0, foe: 0, ally: 0 };
+  const weapons = ['bow', 'spear', 'knife', 'sword', 'axe', 'trident'];
+  for (let s = 0; s < 150; s++) {
+    const g = cast(24); g.rules.arena = ARENAS[s % ARENAS.length].id;
+    const has = Object.fromEntries(g.tributes.map((t) => [t.id, new Set()]));
+    const gone = new Set();
+    const met = new Set();
+    for (const r of simulate({ ...g, seed: `story${s}` }).rounds) {
+      for (const e of r.events) {
+        const { tags } = byText.get(e.text) || { tags: null };
+        if (!tags) continue;
+        for (const [i, x] of [...tags.need, ...tags.lose]) {
+          const mine = has[e.people[i].id];
+          if (x === 'weapon') { assert.ok(weapons.some((w) => mine.has(w)), e.text); counted.weapon++; }
+          else if (x === 'lost') { assert.ok(gone.has(e.refs[`${i + 1} lost`]?.id ?? [...gone][0]), e.text); counted.lost++; }
+          else if (x === 'foe') { assert.ok(!gone.has(e.refs[`${i + 1} foe`]?.id), 'foe is still alive'); counted.foe++; }
+          else if (!['career', 'hungry'].includes(x) && x !== 'food') { assert.ok(mine.has(x), `${x}: ${e.text}`); if (x === 'hurt') counted.hurt++; }
+        }
+        for (const [i, kind, j] of tags.pairs) if (kind === '@') {
+          assert.ok(met.has(`${e.people[i].id}>${e.people[j].id}`) || gone.size, e.text);
+        }
+        if (tags.pairs.some(([, k]) => k === '=')) counted.ally++;
+      }
+      for (const e of r.events) {
+        const tags = byText.get(e.text)?.tags;
+        tags?.lose.forEach(([i, x]) => { const m = has[e.people[i].id]; if (x === 'weapon') weapons.forEach((w) => m.delete(w)); else m.delete(x); });
+        tags?.gain.forEach(([i, x]) => has[e.people[i].id].add(x));
+        tags?.pairs.forEach(([i, k, j]) => { if (k === '>') met.add(`${e.people[i].id}>${e.people[j].id}`); });
+        e.out.forEach((id) => gone.add(id));
+      }
+    }
+  }
+  for (const [k, n] of Object.entries(counted)) assert.ok(n > 40, `${k} threads are used: ${n}`);
+});
+
+test('nobody mourns someone they took out themselves', () => {
+  for (let s = 0; s < 200; s++) {
+    const killers = new Map();
+    for (const r of simulate({ ...cast(24), seed: `m${s}` }).rounds) {
+      for (const e of r.events) e.people.forEach((p, i) => {
+        const lost = e.refs[`${i + 1} lost`];
+        if (lost) assert.ok(!killers.get(lost.id)?.includes(p.id), e.text);
+      });
+      for (const e of r.events) e.out.forEach((id) => killers.set(id, e.by));
+    }
+  }
+});
+
+test('training scores are random but realistic', () => {
+  const careers = []; const others = []; const games = new Set();
+  for (let s = 0; s < 400; s++) {
+    const r = simulate({ ...cast(24), seed: s });
+    games.add(r.tributes.map((t) => t.score).join());
+    r.tributes.forEach((t) => (['t0', 't1', 't3'].includes(t.teamId) ? careers : others).push(t.score));
+  }
+  const mean = (l) => l.reduce((a, b) => a + b, 0) / l.length;
+  assert.ok(games.size > 395);
+  assert.ok(careers.every((x) => x >= 7 && x <= 11) && mean(careers) > 8.5);
+  assert.ok(mean(others) > 4.8 && mean(others) < 6, String(mean(others)));
+  assert.ok(others.filter((x) => x >= 10).length / others.length < 0.03);
+  const g = defaultGame(); g.tributes[0].score = 12;
+  assert.equal(simulate({ ...g, seed: 1 }).tributes[0].score, 12);
 });
 
 test('random arena is decided by the replay code, and every real cast plays', () => {
@@ -113,7 +180,8 @@ test('random arena is decided by the replay code, and every real cast plays', ()
 test('older saved casts still open', () => {
   const g = readGame({ teams: [{ id: 'a' }], tributes: [{ teamId: 'a', name: 'X', odds: 'favorite' }], rules: { arena: 'island' } });
   assert.equal(g.rules.arena, 'clock');
-  assert.equal(g.tributes[0].score, 10);
+  assert.equal(g.tributes[0].score, null);
+  assert.equal(g.tributes[0].skill, 10);
 });
 
 test('event ids are unique and saved casts load again', () => {

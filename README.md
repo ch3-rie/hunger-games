@@ -27,6 +27,9 @@ The page opens in your browser and updates as you save.
 | To change | Open |
 | --- | --- |
 | Built-in events | `src/data/events.js` |
+| Tags that keep the story consistent | `src/engine/tags.js` |
+| What tributes remember between rounds | `src/engine/world.js` |
+| How training scores are drawn | `src/engine/scores.js` |
 | Arenas, their events and Gamemaker dangers | `src/data/arenas.js` |
 | Arena maps | `src/components/ArenaMap.jsx` |
 | Real tribute lists and training scores | `src/data/casts.js` |
@@ -36,7 +39,7 @@ The page opens in your browser and updates as you save.
 
 The game logic in `src/engine` does not depend on React. `simulate()` plays the whole game at once from a replay code, and the interface steps through the finished rounds.
 
-Arena details and tribute names come from the books, the films and The Hunger Games Wiki. Where the story gives only a few words about an arena, the rest is invented. Most training scores are made up. The text, maps and layout are original.
+Arena details and tribute names come from the books, the films and The Hunger Games Wiki. Where the story gives only a few words about an arena, the rest is invented. Training scores are drawn at random for each game. The text, maps and layout are original.
 
 ## Update the live site
 

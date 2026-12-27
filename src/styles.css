@@ -32,7 +32,6 @@ h1, .start, .count { font-family: 'Big Shoulders Variable', 'Arial Narrow', sans
 .title { font-size: clamp(2.3rem, 3.9vw, 3.6rem); font-weight: 850; line-height: .95; text-align: center; color: var(--gold); text-wrap: balance; }
 .broadcast { font-family: 'Big Shoulders Variable', 'Arial Narrow', sans-serif; font-weight: 800; font-size: 1.9rem; line-height: 1; color: var(--gold); text-align: center; }
 .broadcast span { display: block; margin-top: 8px; font: 400 1rem 'Instrument Sans Variable', sans-serif; color: var(--stage-ink); }
-.fan-note { font-size: .875rem; color: var(--muted); }
 .stage-note { text-align: center; max-width: 40ch; }
 .ring { position: relative; width: min(100%, 100dvh - 270px, 620px); aspect-ratio: 1; container-type: inline-size; }
 .app:not([data-phase='setup']) .ring { width: min(100%, 100dvh - 190px, 680px); }
@@ -67,7 +66,8 @@ h1, .start, .count { font-family: 'Big Shoulders Variable', 'Arial Narrow', sans
 /* Panel */
 .panel { padding: 28px clamp(18px, 3.4vw, 52px) 110px; min-width: 0; }
 .panel-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
-.tabs { display: flex; gap: 22px; }
+.file-actions { display: flex; gap: 8px; padding-bottom: 10px; }
+.tabs { display: flex; gap: 22px; align-self: flex-end; }
 .tabs button { background: none; border: 0; border-bottom: 4px solid transparent; padding: 8px 0 10px; font-weight: 600; font-size: 1.125rem; color: var(--muted); }
 .tabs button:hover { color: var(--ink); }
 .tabs [aria-current] { color: var(--ink); border-color: var(--gold); }
@@ -94,6 +94,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--gold); width: 
 small { font-size: .875rem; color: var(--muted); font-weight: 400; }
 .hint { color: var(--muted); margin-bottom: 16px; max-width: 65ch; }
 .notice { background: var(--surface); border-left: 4px solid var(--gold); padding: 10px 14px; margin-bottom: 18px; }
+.notice-bad { border-color: var(--out); }
 .error { color: var(--out); font-size: .95rem; }
 
 /* Tributes */
@@ -166,20 +167,41 @@ legend { padding: 0; margin-bottom: 8px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .tokens { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px; }
 .preview { background: var(--surface); padding: 12px 14px; border-radius: 6px; overflow-wrap: anywhere; }
+.modal-wide { width: min(780px, calc(100vw - 24px)); }
+.story { display: grid; gap: 22px; }
+.story h3 { font: 800 1.6rem/1 'Big Shoulders Variable', 'Arial Narrow', sans-serif; margin: 0 0 6px; color: var(--gold); }
+.story li { padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.past-games { margin-bottom: 16px; }
+.past-games button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 14px 10px; }
+.past-games button:hover { background: var(--surface); }
+.past-games b { font-size: 1.15rem; }
+.past-games span { grid-column: 1; color: var(--muted); }
+.past-games small { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+.past-back { margin-bottom: 20px; }
+.score-pick b { font: 850 1.7rem/1 'Big Shoulders Variable', sans-serif; color: var(--gold); }
 .checks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .checks legend { float: left; width: 100%; margin: 0; }
 
 /* Playing */
 .round-title { font-size: clamp(2.6rem, 5vw, 4.4rem); font-weight: 850; line-height: .95; overflow-wrap: anywhere; }
 .intro { margin-top: 10px; font-size: 1.1rem; color: var(--muted); max-width: 60ch; }
-.feed { margin-top: 22px; }
-.feed li { display: grid; grid-template-columns: 108px 1fr; gap: 18px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); font-size: 1.0625rem; }
-.feed p { max-width: 62ch; overflow-wrap: anywhere; }
+.game-top { display: flex; justify-content: flex-end; gap: 6px; margin: -8px 0 14px; }
+.feed { margin-top: 20px; }
+.event { display: grid; grid-template-columns: 108px 1fr; gap: 18px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); font-size: 1.0625rem; color: var(--muted); scroll-margin-bottom: 150px; }
+.event p { max-width: 62ch; overflow-wrap: anywhere; }
+.event b { color: var(--ink); }
+.event b.name-out { color: var(--out); }
+/* The event being read now. */
+.event.is-new { color: var(--ink); font-size: 1.4rem; line-height: 1.4; padding: 24px 0; animation: reveal .35s ease-out; }
+.event.is-new .avatar { width: 52px; height: 52px; font-size: 1.1rem; }
+@keyframes reveal { from { opacity: 0; } }
+.closing { scroll-margin-bottom: 110px; }
 .faces { display: flex; justify-content: flex-end; }
 .faces .avatar { width: 44px; height: 44px; font-size: .95rem; border: 2px solid var(--bg); }
 .faces .avatar + .avatar { margin-left: 4px; }
 .faces:has(> :nth-child(3)) .avatar + .avatar { margin-left: -12px; }
 .faces:has(> :nth-child(4)) .avatar + .avatar { margin-left: -23px; }
+.btn[aria-pressed='true'] { border-color: var(--gold); }
 .faces .is-out { border-color: var(--out); }
 .name-out { color: var(--out); text-decoration: line-through; text-decoration-thickness: 2px; }
 .cannons { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 1.15rem; font-weight: 700; color: var(--gold); }
@@ -232,7 +254,14 @@ legend { padding: 0; margin-bottom: 8px; }
   .controls .btn { padding: 0 11px; }
   .mobile-start { display: flex; position: fixed; z-index: 5; background: var(--bg); border-top: 1px solid var(--line); }
   .mobile-start .btn { flex: 1; }
-  .feed li { grid-template-columns: 1fr; gap: 6px; }
+  .event { grid-template-columns: 1fr; gap: 6px; }
+  .event.is-new { font-size: 1.25rem; padding: 18px 0; }
+  .past-games button { grid-template-columns: 1fr; }
+  .past-games small { grid-column: 1; grid-row: auto; }
+  .panel-top { border-bottom: 0; }
+  .tabs { gap: 18px; width: 100%; border-bottom: 1px solid var(--line); }
+  .file-actions { width: 100%; padding: 0; }
+  .file-actions .btn { flex: 1; }
   .faces { justify-content: flex-start; }
   .standings, .standings tbody { display: block; }
   .standings thead { display: none; }

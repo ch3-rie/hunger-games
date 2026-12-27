@@ -9,7 +9,7 @@ export const MAX_TRIBUTES = 60;
 export const TRADES = ['Luxury goods', 'Masonry', 'Technology', 'Fishing', 'Power', 'Transportation', 'Lumber', 'Textiles', 'Grain', 'Livestock', 'Agriculture', 'Coal mining'];
 
 export function makeTribute(teamId, name = '', pronoun = 'they', photo = '') {
-  return { id: newId(), teamId, name, pronoun, photo, score: 6 };
+  return { id: newId(), teamId, name, pronoun, photo, score: null, skill: null };
 }
 
 export const DEFAULT_RULES = {
@@ -17,7 +17,7 @@ export const DEFAULT_RULES = {
   winner: 'solo', winnerCount: 1, feastEvery: 4, disasters: true, loyalTeams: true, customOnly: false,
 };
 
-export const defaultGame = () => ({ version: 1, rules: { ...DEFAULT_RULES }, ...CASTS.find((c) => c.id === '74').load(), customEvents: [], disabledEvents: [] });
+export const defaultGame = () => ({ version: 2, rules: { ...DEFAULT_RULES }, ...CASTS.find((c) => c.id === '74').load(), customEvents: [], disabledEvents: [] });
 
 export const teamName = (game, teamId) => {
   const i = game.teams.findIndex((t) => t.id === teamId);
@@ -31,6 +31,13 @@ export const tradeOf = (game, teamId) => {
 };
 
 const OLD_ODDS = { underdog: 3, favorite: 10 };
+const inRange = (n) => (n >= 1 && n <= 12 ? Math.round(n) : null);
+// Older casts had one fixed score each. Keep it as the usual score, except the old default of 6.
+function readScore(t, version) {
+  if (version >= 2) return { score: inRange(t.score), skill: inRange(t.skill) };
+  const old = inRange(t.score) || OLD_ODDS[t.odds];
+  return { score: null, skill: old && old !== 6 ? old : null };
+}
 
 // Checks a loaded file and fills in anything missing. Returns null if it isn't a cast.
 export function readGame(data) {
@@ -41,7 +48,7 @@ export function readGame(data) {
     ...makeTribute(String(t.teamId)), id: String(t.id || newId()), name: String(t.name || ''),
     pronoun: ['she', 'he'].includes(t.pronoun) ? t.pronoun : 'they',
     photo: /^(data:image\/|https?:)/.test(t.photo || '') ? t.photo : '',
-    score: t.score >= 1 && t.score <= 12 ? Math.round(t.score) : OLD_ODDS[t.odds] || 6,
+    ...readScore(t, data.version),
   }));
   const customEvents = (Array.isArray(data.customEvents) ? data.customEvents : []).filter(
     (e) => e && e.id && typeof e.text === 'string' && e.n > 0 && Array.isArray(e.phases) && Array.isArray(e.out) && Array.isArray(e.by)
@@ -51,7 +58,7 @@ export function readGame(data) {
   if (rules.arena === 'island') rules.arena = 'clock';
   if (rules.arena !== 'random' && !ARENAS.some((a) => a.id === rules.arena)) rules.arena = DEFAULT_RULES.arena;
   return {
-    version: 1, teams, tributes, customEvents, rules,
+    version: 2, teams, tributes, customEvents, rules,
     disabledEvents: Array.isArray(data.disabledEvents) ? data.disabledEvents : [],
   };
 }

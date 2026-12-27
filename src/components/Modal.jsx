@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 
-export default function Modal({ title, onClose, children }) {
+export default function Modal({ title, onClose, children, wide }) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
     if (!el.open) el.showModal();
   }, []);
   return (
-    <dialog ref={ref} className="modal" aria-label={title} onClose={onClose}
+    <dialog ref={ref} className={`modal${wide ? ' modal-wide' : ''}`} aria-label={title} onClose={onClose}
       onMouseDown={(e) => { if (e.target === ref.current) ref.current.close(); }}>
       <div className="modal-body">
         <header className="modal-head">

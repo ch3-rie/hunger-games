@@ -40,10 +40,14 @@ export default function TributeDialog({ game, patch, tribute, onClose }) {
           </select>
         </label>
       </div>
-      <label className="field">Training score: {tribute.score} out of 12
-        <input type="range" min="1" max="12" value={tribute.score} onChange={(e) => set({ score: Number(e.target.value) })} />
-        <small>Higher scores win more fights, but nobody is safe.</small>
-      </label>
+      <div className="field">Training score
+        <label className="check"><input type="checkbox" checked={!tribute.score} onChange={(e) => set({ score: e.target.checked ? null : tribute.skill || 6 })} /> <span>Random for each game</span></label>
+        {tribute.score ? (
+          <label className="score-pick"><b>{tribute.score}</b> out of 12
+            <input type="range" min="1" max="12" value={tribute.score} aria-label="Training score" onChange={(e) => set({ score: Number(e.target.value) })} />
+          </label>
+        ) : <small>Career districts usually score 8 to 10. Most others score 3 to 7, with a rare surprise.</small>}
+      </div>
       <div className="modal-actions">
         <button type="button" className="btn quiet" onClick={() => { patch((g) => ({ tributes: g.tributes.filter((t) => t.id !== tribute.id) })); onClose(); }}>Remove tribute</button>
       </div>

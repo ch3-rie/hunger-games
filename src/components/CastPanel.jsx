@@ -40,8 +40,7 @@ export default function CastPanel({ game, patch, onEdit }) {
     if (!cast || (game.tributes.length && !window.confirm('Replace your current tributes with this cast?'))) return;
     patch((g) => ({ ...cast.load(), rules: { ...g.rules, teamWord: 'District', ...(cast.arena && { arena: cast.arena }) } }));
   };
-  // Two dice make middle scores common and a 12 rare.
-  const drawScores = () => patch((g) => ({ tributes: g.tributes.map((t) => ({ ...t, score: 1 + Math.floor(Math.random() * 6) + Math.floor(Math.random() * 7) })) }));
+  const fixedScores = game.tributes.some((t) => t.score);
 
   return (
     <>
@@ -54,7 +53,7 @@ export default function CastPanel({ game, patch, onEdit }) {
       <div className="toolbar">
         <button type="button" className="btn gold" disabled={full} onClick={() => setAdding(true)}>Add many at once</button>
         <button type="button" className="btn" onClick={shuffle} disabled={game.tributes.length < 2}>Shuffle</button>
-        <button type="button" className="btn" onClick={drawScores} disabled={!game.tributes.length}>Draw training scores</button>
+        {fixedScores && <button type="button" className="btn" onClick={() => patch((g) => ({ tributes: g.tributes.map((t) => ({ ...t, score: null })) }))}>Make all scores random</button>}
         <button type="button" className="btn" onClick={clear} disabled={!game.tributes.length}>Clear</button>
       </div>
       {full && <p className="hint">You have reached the limit of {MAX_TRIBUTES} tributes.</p>}
